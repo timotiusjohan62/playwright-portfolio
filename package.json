@@ -9,7 +9,11 @@
     "report": "node scripts/generate-report.js",
     "report:open": "npx serve allure-report",
     "test:report": "playwright test example; npm run report",
-    "logsearch:sync": "node scripts/sync-log-search.js"
+    "logsearch:sync": "node scripts/sync-log-search.js",
+    "ui": "npm run ui:build && node ui/server/index.js",
+    "ui:dev": "concurrently -k -n server,web -c blue,green \"node ui/server/index.js\" \"vite --config ui/web/vite.config.mjs\"",
+    "ui:build": "tsc -p ui/web/tsconfig.json && vite build --config ui/web/vite.config.mjs",
+    "ui:test": "node --test ui/server/*.test.js"
   },
   "keywords": [],
   "author": "",
@@ -20,14 +24,27 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/crypto-js": "^4.2.2",
     "@types/node": "^26.6.4",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/sql.js": "^1.4.11",
+    "@vitejs/plugin-react": "^6.4.0",
     "allure-commandline": "^2.46.1",
-    "allure-playwright": "^3.13.0"
+    "allure-playwright": "^3.13.0",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
     "better-sqlite3": "^13.0.3",
     "crypto-js": "^4.2.0",
     "dotenv": "^18.0.5",
+    "express": "^5.3.0",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sql.js": "^1.14.2",
     "zod": "^4.6.5"
   }

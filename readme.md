@@ -53,6 +53,34 @@ TEST_ENV=prod npx playwright test
 $env:TEST_ENV="staging"; npx playwright test
 ```
 
+### Local Test Runner UI
+
+**Signal Desk** is a local Test Runner UI for the database. It lists every API workflow in `DATA` (grouped with all steps) and every row in `LOG_SEARCH`, including rows with `IS_EXECUTED = '0'`. It can expand the test data, run one item or checked items, show live pass/fail/skip results and terminal output, and cancel an active run. The workspace includes summary metric tiles, API/Log and CLI-state filters, a `/` search shortcut, a collapsible run console, a floating selection bar, and a persistent light/dark theme toggle.
+
+**+ Add test** creates new test data directly from the UI:
+
+- **API workflow:** a unique test case name plus one or more ordered steps (title, method, path, expected status, payload, extract key, expected schema). Each step becomes a row in `DATA`; step order follows the form, which supports adding, removing and reordering steps. Setting "Enabled for CLI runs" sets `IS_EXECUTED = 1` on every step.
+- **Log Search scenario:** a unique scenario name plus the search criteria stored in `LOG_SEARCH` (`SEARCH_TEXT`, time range, filter label/value/code, expect results, enabled flag). Timestamps use `dd/MM/yyyy HH:mm`, filter code is capped at 90 characters, and a filter label requires a search text/type.
+- Payloads keep template variables such as `{{sequence}}`, so they are not required to be strict JSON before hydration. Extract key and expected schema must be valid JSON when filled.
+- When a new API step's payload contains a top-level `journalSequence` or `referenceNumber`, **Extract key** is auto-filled with `<code>{"journalSequence": "req.journalSequence"}</code>` style mappings (only the keys present) so later steps can reuse them as `{{journalSequence}}` / `{{referenceNumber}}`. You can still edit, extend, or replace the JSON; explicit rules are preserved.
+- Duplicate names are rejected, and new rows default to **disabled** for CLI runs while still being runnable from the UI. Names are trimmed before saving.
+
+```bash
+npm run ui        # build the UI and serve it on http://127.0.0.1:4310
+npm run ui:dev    # API server on :4310 + Vite hot-reload UI on :5173
+npm run ui:test   # backend unit/integration tests
+npm run ui:build  # type-check and build the frontend
+```
+
+Set `UI_PORT` to change the local port. The server binds to `127.0.0.1` (localhost only); it reads test data from SQLite and opens a separate writable connection only when **+ Add test** inserts new rows.
+
+Run mechanics:
+
+- Starting a UI run writes a manifest to `.ui-runs/<runId>/manifest.json` and launches Playwright with the JSON reporter; output and the parsed report stay in that run folder.
+- Both specs read `TEST_RUN_SELECTION_FILE`. When it is set, only the manifest's items are generated, including disabled rows, and API tests do **not** update `IS_EXECUTED`. Without it, normal Playwright CLI behaviour and test titles are unchanged.
+- `TESTDATA_DB_PATH` can point the specs and UI server at another SQLite file (used by tests).
+- Run history lives in server memory and resets on restart. The UI run does not generate an Allure HTML report.
+
 ### UI Tests: Log Collector (`tests/log-collector.spec.ts`)
 
 A browser-driven flow that opens the log collector web app, logs in, opens the

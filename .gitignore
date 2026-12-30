@@ -9,6 +9,8 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/.ui-runs/
+/ui/web/dist/
 /.vscode/
 
 .env.sit

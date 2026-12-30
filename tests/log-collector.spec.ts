@@ -31,6 +31,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { test, expect, allure } from '../fixtures/base';
+import { getTestDataDbPath, readRunSelection, uiTitleSuffix } from '../utils/testSelection';
 
 // ==========================================
 // 1. App Map (adjust routes / selectors to match the log collector web UI)
@@ -180,9 +181,18 @@ interface LogSearchRow {
  * database yields no scenarios and the suite skips itself with a clear
  * message instead of crashing.
  */
-const loadScenarios = (): LogSearchRow[] => {
+const loadScenarios = (selectedIds?: number[]): LogSearchRow[] => {
   try {
-    const db = new Database('db/TESTDATA.db', { readonly: true });
+    const db = new Database(getTestDataDbPath(), { readonly: true });
+
+    if (selectedIds) {
+      if (selectedIds.length === 0) return [];
+      const placeholders = selectedIds.map(() => '?').join(', ');
+      return db
+        .prepare(`SELECT * FROM LOG_SEARCH WHERE ID IN (${placeholders}) ORDER BY ID ASC`)
+        .all(...selectedIds) as LogSearchRow[];
+    }
+
     return db
       .prepare(`SELECT * FROM LOG_SEARCH WHERE IS_EXECUTED = '1' ORDER BY ID ASC`)
       .all() as LogSearchRow[];
@@ -191,7 +201,17 @@ const loadScenarios = (): LogSearchRow[] => {
   }
 };
 
-const scenarios = loadScenarios();
+// When started from the UI, selected rows are loaded regardless of IS_EXECUTED
+// and each selected row is the only test generated for that ID.
+const uiSelection = readRunSelection();
+const selectedLogIndex = uiSelection
+  ? new Map(
+      uiSelection.items
+        .filter((item) => item.type === 'log')
+        .map((item) => [Number(item.id), item.index] as const),
+    )
+  : null;
+const scenarios = loadScenarios(selectedLogIndex ? [...selectedLogIndex.keys()] : undefined);
 
 // ==========================================
 // 3. Helpers
@@ -547,21 +567,25 @@ test.describe('Log Collector Web UI', { tag: '@log-collector' }, () => {
   test.skip(!APP.baseUrl, 'LOG_COLLECTOR_BASE_URL is not set - configure it in .env.<env>');
   test.skip(!APP.username || !APP.password,
     'LOG_COLLECTOR_USERNAME / LOG_COLLECTOR_PASSWORD are not set - configure them in .env.<env>');
-  test.skip(scenarios.length === 0,
-    'No enabled scenarios in the LOG_SEARCH table - add a row and set IS_EXECUTED = 1');
 
-  // Placeholder so the reason shows up in the report when nothing is enabled
-  // in LOG_SEARCH (the for-loop below generates no tests in that case)
-  if (scenarios.length === 0) {
-    test('Search logs and download (scenario from LOG_SEARCH)', async () => {
-      test.skip(true, 'No enabled scenarios in the LOG_SEARCH table - add a row and set IS_EXECUTED = 1');
-    });
+  if (!uiSelection) {
+    test.skip(scenarios.length === 0,
+      'No enabled scenarios in the LOG_SEARCH table - add a row and set IS_EXECUTED = 1');
+
+    // Placeholder so the reason shows up in the report when nothing is enabled
+    // in LOG_SEARCH (the for-loop below generates no tests in that case)
+    if (scenarios.length === 0) {
+      test('Search logs and download (scenario from LOG_SEARCH)', async () => {
+        test.skip(true, 'No enabled scenarios in the LOG_SEARCH table - add a row and set IS_EXECUTED = 1');
+      });
+    }
   }
 
-  // One test per enabled row in LOG_SEARCH (same pattern as the API suite)
+  // One test per selected row in LOG_SEARCH (same pattern as the API suite)
   for (const scenario of scenarios) {
+    const uiIndex = selectedLogIndex?.get(scenario.ID) ?? null;
 
-    test(`Search logs and download: ${scenario.SCENARIO_NAME}`, async ({ page }, testInfo) => {
+    test(`Search logs and download: ${scenario.SCENARIO_NAME}${uiTitleSuffix(uiIndex)}`, async ({ page }, testInfo) => {
       await allure.epic('Log Collector Web UI');
       await allure.feature('Log Search & Download');
       await allure.story(`Scenario: ${scenario.SCENARIO_NAME}`);
@@ -832,6 +856,8 @@ test.describe('Log Collector Web UI', { tag: '@log-collector' }, () => {
       });
     });
   }
+
+  if (uiSelection) return;
 
   test('login rejects invalid credentials', async ({ page }) => {
     await allure.epic('Log Collector Web UI');

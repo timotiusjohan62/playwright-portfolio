@@ -11,6 +11,7 @@ import { assertSchema, generateDynamicSchema } from '../utils/schemaInferrer';
 import { getSignedHeaders } from '../utils/signatureGenerator';
 import { buildLogSearchRecord, findNestedValue } from '../utils/logSearch';
 import { test, expect, allure, expectStatus } from '../fixtures/base';
+import { getTestDataDbPath, readRunSelection, uiTitleSuffix } from '../utils/testSelection';
 
 /**
  * Utility to extract deeply nested values from a JSON object using a dot-notation string path.
@@ -145,8 +146,12 @@ interface StepRow {
 // 2. Database Initialization
 // ==========================================
 
+// When started from the UI, only the selected workflows are generated and the
+// IS_EXECUTED flags are left untouched. Normal CLI runs keep their existing behaviour.
+const uiSelection = readRunSelection();
+
 // Open a read-only connection to the test data database
-const db = new Database('db/TESTDATA.db', { readonly: false });
+const db = new Database(getTestDataDbPath(), { readonly: false });
 db.pragma('busy_timeout = 5000');
 
 /**
@@ -181,9 +186,13 @@ const saveLogSearchRecord = (record: ReturnType<typeof buildLogSearchRecord>) =>
   }
 };
 
-// Fetch all distinct test cases. Each row represents a full end-to-end scenario.
-// Cast to IterableIterator to allow looping directly in Playwright's describe block.
-const workflows = db.prepare(`SELECT DISTINCT TEST_CASE_NAME FROM DATA WHERE IS_EXECUTED = '1'`).iterate() as IterableIterator<WorkflowRow>;
+// Fetch the distinct test cases that should be generated for this run.
+const selectedWorkflows: Array<WorkflowRow & { uiIndex: number | null }> = uiSelection
+  ? uiSelection.items
+      .filter((item) => item.type === 'api')
+      .map((item) => ({ TEST_CASE_NAME: String(item.id), uiIndex: item.index }))
+  : (db.prepare(`SELECT DISTINCT TEST_CASE_NAME FROM DATA WHERE IS_EXECUTED = '1'`).all() as WorkflowRow[])
+      .map((workflow) => ({ ...workflow, uiIndex: null }));
 
 // ==========================================
 // 3. Playwright Test Suite
@@ -191,10 +200,10 @@ const workflows = db.prepare(`SELECT DISTINCT TEST_CASE_NAME FROM DATA WHERE IS_
 
 test.describe('Database-Driven API Workflows', () => {
 
-  // Dynamically generate a Playwright test for each distinct TEST_CASE_NAME found in the DB
-  for (const workflow of workflows) {
+  // Dynamically generate a Playwright test for each selected TEST_CASE_NAME found in the DB
+  for (const workflow of selectedWorkflows) {
 
-    test(`Executes scenario: ${workflow.TEST_CASE_NAME}`, async ({ api, baseURL }) => {
+    test(`Executes scenario: ${workflow.TEST_CASE_NAME}${uiTitleSuffix(workflow.uiIndex)}`, async ({ api, baseURL }) => {
       await allure.epic('Database-Driven API Testing');
       await allure.feature('Dynamic Workflow Execution');
       await allure.story(`Scenario: ${workflow.TEST_CASE_NAME}`);
@@ -387,7 +396,9 @@ test.describe('Database-Driven API Workflows', () => {
         });
       }
 
-      db.prepare("UPDATE DATA SET IS_EXECUTED = '0' WHERE TEST_CASE_NAME = ? AND IS_EXECUTED = '1'").run(workflow.TEST_CASE_NAME);
+      if (!uiSelection) {
+        db.prepare("UPDATE DATA SET IS_EXECUTED = '0' WHERE TEST_CASE_NAME = ? AND IS_EXECUTED = '1'").run(workflow.TEST_CASE_NAME);
+      }
     });
   }
 });
