@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   Braces,
+  ChevronDown,
   Plus,
   ScrollText,
   Sparkles,
@@ -584,19 +585,22 @@ function ApiWorkflowForm({
                 </div>
                 <div className="field method-field">
                   <label htmlFor={`step-method-${step.key}`}>Method</label>
-                  <select
-                    id={`step-method-${step.key}`}
-                    className={`method-select method-${method}`}
-                    value={step.method}
-                    onChange={(event) => updateStep(step.key, { method: event.target.value })}
-                    disabled={disabled}
-                  >
-                    {HTTP_METHODS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                  <span className={`select-wrap select-wrap-method method-${method}`}>
+                    <select
+                      id={`step-method-${step.key}`}
+                      className={`method-select method-${method}`}
+                      value={step.method}
+                      onChange={(event) => updateStep(step.key, { method: event.target.value })}
+                      disabled={disabled}
+                    >
+                      {HTTP_METHODS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </span>
                 </div>
                 <div className="field status-field">
                   <label htmlFor={`step-status-${step.key}`}>Expected status</label>
