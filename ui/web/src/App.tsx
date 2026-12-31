@@ -243,6 +243,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.dataset.env = environment;
     try {
       window.localStorage.setItem(ENV_KEY, environment);
     } catch {
@@ -674,8 +675,10 @@ export default function App() {
                 Local workspace
               </span>
               <label
-                className={`env-picker${runIsActive || starting ? ' is-disabled' : ''}`}
-                title="Environment loaded from .env.sit or .env.uat for the next run"
+                className={`env-picker env-picker-${environment}${
+                  runIsActive || starting ? ' is-disabled' : ''
+                }`}
+                title={`${environment.toUpperCase()} environment · loaded from .env.${environment} for the next run`}
               >
                 <Server size={14} aria-hidden="true" />
                 <span className="env-picker-label">ENV</span>
@@ -724,6 +727,14 @@ export default function App() {
               <p className="hero-eyebrow">
                 <span className="eyebrow-line" aria-hidden="true" />
                 Signal Desk / Local quality workspace
+                <span
+                  className={`hero-env-tag hero-env-tag-${environment}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="hero-env-dot" aria-hidden="true" />
+                  {environment.toUpperCase()}
+                </span>
               </p>
               <h1>
                 Every test on <span className="hero-highlight">one desk.</span>
@@ -741,8 +752,10 @@ export default function App() {
                   <i />
                   <i />
                 </span>
-                <span className="scope-title">signal / local</span>
-                <span className="scope-badge">LIVE</span>
+                <span className="scope-title">signal / {environment}</span>
+                <span className={`scope-badge scope-badge-${environment}`}>
+                  {environment.toUpperCase()}
+                </span>
               </div>
               <div className="scope-wave">
                 {SIGNAL_BARS.map((height, index) => (
