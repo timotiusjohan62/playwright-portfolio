@@ -1,5 +1,7 @@
 export type EnabledState = 'enabled' | 'partial' | 'disabled';
 
+export type RunEnvironment = 'sit' | 'uat';
+
 export interface ApiWorkflowItem {
   type: 'api';
   id: string;
@@ -119,6 +121,7 @@ export interface RunCounts {
 
 export interface RunSnapshot {
   id: string;
+  environment: RunEnvironment;
   status: RunStatus;
   startedAt: number;
   finishedAt: number | null;
@@ -133,6 +136,7 @@ export interface RunSnapshot {
 
 export interface RunSummary {
   id: string;
+  environment: RunEnvironment;
   status: RunStatus;
   startedAt: number;
   finishedAt: number | null;

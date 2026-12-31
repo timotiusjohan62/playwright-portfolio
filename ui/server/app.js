@@ -70,7 +70,7 @@ function createApp({ repo, manager, webDist = DEFAULT_WEB_DIST }) {
   }));
 
   app.post('/api/runs', route((req, res) => {
-    const run = manager.start(req.body?.items);
+    const run = manager.start(req.body?.items, req.body?.environment);
     res.status(201).json(run);
   }));
 

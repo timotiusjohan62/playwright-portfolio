@@ -3,12 +3,27 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { parsePlaywrightReport, stripAnsi } = require('./report');
-const { AppError, BusyError, NotFoundError } = require('./errors');
+const { AppError, BusyError, NotFoundError, ValidationError } = require('./errors');
 
 const MAX_LOG_CHARS = 200_000;
 const MAX_RUNS = 20;
 const KILL_GRACE_MS = 5_000;
 const ACTIVE_STATUSES = new Set(['running', 'cancelling']);
+const ENVIRONMENTS = ['sit', 'uat'];
+const DEFAULT_ENVIRONMENT = 'sit';
+
+function normalizeEnvironment(value) {
+  if (value === undefined || value === null || value === '') return DEFAULT_ENVIRONMENT;
+  if (typeof value !== 'string') {
+    throw new ValidationError(`Environment must be one of: ${ENVIRONMENTS.join(', ')}.`);
+  }
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return DEFAULT_ENVIRONMENT;
+  if (!ENVIRONMENTS.includes(normalized)) {
+    throw new ValidationError(`Environment must be one of: ${ENVIRONMENTS.join(', ')}.`);
+  }
+  return normalized;
+}
 
 function createEmptyResult(item) {
   return {
@@ -46,18 +61,20 @@ class RunManager {
     return `run-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
   }
 
-  start(rawItems) {
+  start(rawItems, environment) {
     if (this.activeRun && ACTIVE_STATUSES.has(this.activeRun.status)) {
       throw new BusyError(`A run is already in progress (${this.activeRun.id}). Wait for it to finish or cancel it.`);
     }
 
     const items = this.repo.validateSelection(rawItems);
+    const selectedEnvironment = normalizeEnvironment(environment);
     const id = this._newRunId();
     const runDir = path.join(this.runsDir, id);
     fs.mkdirSync(runDir, { recursive: true });
 
     const run = {
       id,
+      environment: selectedEnvironment,
       status: 'running',
       startedAt: Date.now(),
       finishedAt: null,
@@ -76,13 +93,18 @@ class RunManager {
       _settled: false,
     };
 
-    fs.writeFileSync(run.manifestPath, JSON.stringify({ runId: id, items }, null, 2));
+    fs.writeFileSync(
+      run.manifestPath,
+      JSON.stringify({ runId: id, environment: selectedEnvironment, items }, null, 2),
+    );
     this.runs.unshift(run);
     this.activeRun = run;
     this._trimHistory();
 
     const env = {
       ...process.env,
+      NODE_ENV: selectedEnvironment,
+      TEST_ENV: selectedEnvironment,
       TEST_RUN_SELECTION_FILE: run.manifestPath,
       PLAYWRIGHT_JSON_OUTPUT_NAME: run.reportPath,
     };
@@ -268,6 +290,7 @@ class RunManager {
       const snapshot = this.toPublic(run);
       return {
         id: snapshot.id,
+        environment: snapshot.environment,
         status: snapshot.status,
         startedAt: snapshot.startedAt,
         finishedAt: snapshot.finishedAt,
@@ -285,6 +308,7 @@ class RunManager {
 
     return {
       id: run.id,
+      environment: run.environment,
       status: run.status,
       startedAt: run.startedAt,
       finishedAt: run.finishedAt,
@@ -299,4 +323,11 @@ class RunManager {
   }
 }
 
-module.exports = { RunManager, createEmptyResult, ACTIVE_STATUSES };
+module.exports = {
+  RunManager,
+  createEmptyResult,
+  ACTIVE_STATUSES,
+  ENVIRONMENTS,
+  DEFAULT_ENVIRONMENT,
+  normalizeEnvironment,
+};

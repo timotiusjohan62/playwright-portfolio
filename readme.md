@@ -81,6 +81,7 @@ Run mechanics:
 - `TESTDATA_DB_PATH` can point the specs and UI server at another SQLite file (used by tests).
 - Run history lives in server memory and resets on restart. The UI run does not generate an Allure HTML report.
 - The **Endpoint** filter shows API workflows that contain the selected endpoint path in any step; selecting an endpoint hides Log scenarios and can be cleared with **Clear filters** or by choosing **All endpoints**.
+- The **ENV** selector chooses **SIT** or **UAT** for the next run. It sets both `NODE_ENV` and `TEST_ENV` for Playwright, so `playwright.config.ts` loads `.env.sit` or `.env.uat` (both gitignored; copy from `.env.sit.example` / `.env.uat.example` and fill in the target values). The selection defaults to SIT, persists in the browser, and is locked while a run is active. Each run and its manifest record the environment, and the run console shows a SIT/UAT badge.
 
 ## 🗄️ Database Structure
 

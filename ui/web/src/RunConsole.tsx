@@ -78,7 +78,11 @@ export default function RunConsole({
           </button>
           <span
             className={`rail-signal${run ? ` rail-${run.status}` : ''}`}
-            title={run ? `Last run: ${runStatusLabel(run.status)}` : 'No runs yet'}
+            title={
+              run
+                ? `Last run: ${runStatusLabel(run.status)} · ${run.environment.toUpperCase()}`
+                : 'No runs yet'
+            }
             aria-hidden="true"
           />
           <span className="rail-label">Run console</span>
@@ -144,11 +148,20 @@ export default function RunConsole({
               <code className="run-id" title={run.id}>
                 {run.id}
               </code>
-              <RunStatusBadge status={run.status} />
+              <div className="run-id-tags">
+                <span
+                  className={`run-env run-env-${run.environment}`}
+                  title={`Environment: ${run.environment.toUpperCase()}`}
+                >
+                  {run.environment.toUpperCase()}
+                </span>
+                <RunStatusBadge status={run.status} />
+              </div>
             </div>
             <div className="run-actions">
               <span className="run-time">
-                Started {formatDateTime(run.startedAt)} · {formatDuration(run.elapsedMs)}
+                {run.environment.toUpperCase()} · Started {formatDateTime(run.startedAt)} ·{' '}
+                {formatDuration(run.elapsedMs)}
                 {run.exitCode !== null ? ` · exit ${run.exitCode}` : ''}
               </span>
               {active && (

@@ -3,6 +3,7 @@ import type {
   CreateApiWorkflowInput,
   CreateLogScenarioInput,
   LogScenarioDetail,
+  RunEnvironment,
   RunSelectionInput,
   RunSnapshot,
   RunSummary,
@@ -64,11 +65,14 @@ export function createLogScenario(input: CreateLogScenarioInput): Promise<LogSce
   });
 }
 
-export function createRun(items: RunSelectionInput[]): Promise<RunSnapshot> {
+export function createRun(
+  items: RunSelectionInput[],
+  environment: RunEnvironment,
+): Promise<RunSnapshot> {
   return request<RunSnapshot>('/api/runs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items }),
+    body: JSON.stringify({ items, environment }),
   });
 }
 
