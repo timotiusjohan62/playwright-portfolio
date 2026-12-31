@@ -9,6 +9,7 @@ export interface ApiWorkflowItem {
   stepCount: number;
   enabledSteps: number;
   methods: string[];
+  endpoints: string[];
   stepTitles: string;
   searchText: string;
 }

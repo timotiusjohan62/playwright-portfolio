@@ -254,12 +254,24 @@ function createRepository(dbPath = resolveDbPath()) {
     insertLogScenarioQuery.run(record);
   });
 
-  const apiItems = () =>
-    apiWorkflowQuery.all().map((row) => {
+  const apiItems = () => {
+    const endpointsByWorkflow = new Map();
+    for (const row of apiEndpointQuery.all()) {
+      const workflow = String(row.name);
+      const endpoint = String(row.path).trim();
+      if (!endpoint) continue;
+      const endpoints = endpointsByWorkflow.get(workflow) ?? [];
+      if (!endpoints.includes(endpoint)) endpoints.push(endpoint);
+      endpointsByWorkflow.set(workflow, endpoints);
+    }
+
+    return apiWorkflowQuery.all().map((row) => {
       const stepCount = Number(row.stepCount) || 0;
       const enabledSteps = Number(row.enabledSteps) || 0;
       const enabledState =
         enabledSteps === 0 ? 'disabled' : enabledSteps >= stepCount ? 'enabled' : 'partial';
+      const endpoints = endpointsByWorkflow.get(row.name) ?? [];
+      const stepTitles = String(row.stepTitles || '').trim();
 
       return {
         type: 'api',
@@ -270,10 +282,12 @@ function createRepository(dbPath = resolveDbPath()) {
         stepCount,
         enabledSteps,
         methods: splitMethods(row.methods),
-        stepTitles: String(row.stepTitles || '').trim(),
-        searchText: `${row.name} ${row.stepTitles || ''}`.toLowerCase(),
+        endpoints,
+        stepTitles,
+        searchText: [row.name, stepTitles, ...endpoints].join(' ').toLowerCase(),
       };
     });
+  };
 
   const logItems = () =>
     (logScenarioQuery ? logScenarioQuery.all() : []).map((row) => ({

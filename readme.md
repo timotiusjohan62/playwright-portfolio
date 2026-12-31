@@ -55,7 +55,7 @@ $env:TEST_ENV="staging"; npx playwright test
 
 ### Local Test Runner UI
 
-**Signal Desk** is a local Test Runner UI for the database. It lists every API workflow in `DATA` (grouped with all steps) and every row in `LOG_SEARCH`, including rows with `IS_EXECUTED = '0'`. It can expand the test data, run one item or checked items, show live pass/fail/skip results and terminal output, and cancel an active run. The workspace includes summary metric tiles, API/Log and CLI-state filters, a `/` search shortcut, a collapsible run console, a floating selection bar, and a persistent light/dark theme toggle.
+**Signal Desk** is a local Test Runner UI for the database. It lists every API workflow in `DATA` (grouped with all steps) and every row in `LOG_SEARCH`, including rows with `IS_EXECUTED = '0'`. It can expand the test data, run one item or checked items, show live pass/fail/skip results and terminal output, and cancel an active run. The workspace includes summary metric tiles, API/Log, CLI-state and endpoint filters, a `/` search shortcut, a collapsible run console, a floating selection bar, and a persistent light/dark theme toggle. Search also matches endpoint paths.
 
 **+ Add test** creates new test data directly from the UI:
 
@@ -80,6 +80,7 @@ Run mechanics:
 - Both specs read `TEST_RUN_SELECTION_FILE`. When it is set, only the manifest's items are generated, including disabled rows, and API tests do **not** update `IS_EXECUTED`. Without it, normal Playwright CLI behaviour and test titles are unchanged.
 - `TESTDATA_DB_PATH` can point the specs and UI server at another SQLite file (used by tests).
 - Run history lives in server memory and resets on restart. The UI run does not generate an Allure HTML report.
+- The **Endpoint** filter shows API workflows that contain the selected endpoint path in any step; selecting an endpoint hides Log scenarios and can be cleared with **Clear filters** or by choosing **All endpoints**.
 
 ## 🗄️ Database Structure
 
