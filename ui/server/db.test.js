@@ -83,6 +83,9 @@ test('lists all API workflows and log scenarios grouped with accurate counts', (
   assert.equal(alpha.stepCount, 2);
   assert.equal(alpha.enabledState, 'enabled');
   assert.deepEqual(alpha.methods.sort(), ['GET', 'POST']);
+  assert.deepEqual(alpha.endpoints, ['/a', '/b']);
+  assert.match(alpha.searchText, /\/a/);
+  assert.match(alpha.searchText, /\/b/);
 
   const beta = items.find((item) => item.type === 'api' && item.id === 'Beta Workflow');
   assert.equal(beta.enabled, false);

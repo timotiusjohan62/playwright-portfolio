@@ -88,7 +88,8 @@ function getInitialTheme(): Theme {
 function summarizeItem(item: TestItem): string {
   if (item.type === 'api') {
     const steps = `${item.stepCount} step${item.stepCount === 1 ? '' : 's'}`;
-    return `${steps} · ${item.methods.join(' / ') || 'No method'}`;
+    const base = `${steps} · ${item.methods.join(' / ') || 'No method'}`;
+    return item.endpoints.length > 0 ? `${base} · ${item.endpoints.join(', ')}` : base;
   }
 
   const parts: string[] = [];
@@ -196,6 +197,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [enabledFilter, setEnabledFilter] = useState<EnabledFilter>('all');
+  const [endpointFilter, setEndpointFilter] = useState('all');
   const [page, setPage] = useState(1);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -320,7 +322,7 @@ export default function App() {
 
   useEffect(() => {
     setPage(1);
-  }, [query, typeFilter, enabledFilter]);
+  }, [query, typeFilter, enabledFilter, endpointFilter]);
 
   useEffect(() => {
     if (!list) return;
@@ -412,10 +414,21 @@ export default function App() {
   const items = list?.items ?? [];
   const counts: TestCounts | null = list?.counts ?? null;
   const normalizedQuery = query.trim().toLowerCase();
+  const endpointOptions = Array.from(
+    new Set(
+      items.flatMap((item) => (item.type === 'api' ? item.endpoints : [])),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
   const filtered = items.filter((item) => {
     if (typeFilter !== 'all' && item.type !== typeFilter) return false;
     if (enabledFilter === 'enabled' && !item.enabled) return false;
     if (enabledFilter === 'disabled' && item.enabled) return false;
+    if (
+      endpointFilter !== 'all' &&
+      (item.type !== 'api' || !item.endpoints.includes(endpointFilter))
+    ) {
+      return false;
+    }
     if (normalizedQuery && !item.searchText.includes(normalizedQuery)) return false;
     return true;
   });
@@ -447,7 +460,11 @@ export default function App() {
   const enabledCliCount = counts
     ? counts.apiEnabledWorkflows + counts.logEnabledScenarios
     : null;
-  const hasActiveFilters = query.trim() !== '' || typeFilter !== 'all' || enabledFilter !== 'all';
+  const hasActiveFilters =
+    query.trim() !== '' ||
+    typeFilter !== 'all' ||
+    enabledFilter !== 'all' ||
+    endpointFilter !== 'all';
 
   const metrics = [
     {
@@ -496,6 +513,7 @@ export default function App() {
     setQuery(detail.name);
     setTypeFilter(detail.type);
     setEnabledFilter('all');
+    setEndpointFilter('all');
     setPage(1);
     await loadTests(false);
     pushToast(
@@ -536,6 +554,7 @@ export default function App() {
     setQuery('');
     setTypeFilter('all');
     setEnabledFilter('all');
+    setEndpointFilter('all');
     setPage(1);
   }
 
@@ -791,7 +810,7 @@ export default function App() {
                   ref={searchRef}
                   type="search"
                   className="search-input"
-                  placeholder="Search workflows, steps, scenarios, filters…"
+                  placeholder="Search workflows, endpoints, steps, scenarios, filters…"
                   aria-label="Search test data"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -856,6 +875,24 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+
+                <span className="toolbar-divider" aria-hidden="true" />
+
+                <label className="endpoint-filter">
+                  <span>Endpoint</span>
+                  <select
+                    aria-label="Filter by endpoint"
+                    value={endpointFilter}
+                    onChange={(event) => setEndpointFilter(event.target.value)}
+                  >
+                    <option value="all">All endpoints</option>
+                    {endpointOptions.map((endpoint) => (
+                      <option key={endpoint} value={endpoint}>
+                        {endpoint}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
 
@@ -931,7 +968,7 @@ export default function App() {
                           <p>
                             {items.length === 0
                               ? 'Add your first API workflow or Log Search scenario to get started.'
-                              : 'Try a different search term or reset the type and CLI state filters.'}
+                              : 'Try a different search term or reset the type, CLI state and endpoint filters.'}
                           </p>
                           {items.length > 0 && (
                             <button type="button" className="button" onClick={clearFilters}>
