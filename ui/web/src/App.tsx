@@ -269,6 +269,21 @@ export default function App() {
     void loadTests();
   }, [loadTests]);
 
+  const handleStepUpdated = useCallback(
+    (detail: TestDetail) => {
+      const key = itemKey(detail);
+      setDetailCache((previous) => ({ ...previous, [key]: detail }));
+      setDetailErrors((previous) => {
+        if (!(key in previous)) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+      void loadTests(false);
+    },
+    [loadTests],
+  );
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -1126,6 +1141,8 @@ export default function App() {
                                 loading={Boolean(detailLoading[key])}
                                 error={detailErrors[key]}
                                 onRetry={() => void loadDetail(item)}
+                                onStepUpdated={handleStepUpdated}
+                                editingDisabled={runIsActive || starting}
                               />
                             </td>
                           </tr>

@@ -44,6 +44,20 @@ function createApp({ repo, manager, webDist = DEFAULT_WEB_DIST }) {
     throw new ValidationError('Request body "type" must be "api" or "log".');
   }));
 
+  app.patch('/api/tests/step', route((req, res) => {
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ValidationError('Request body must be an object.');
+    }
+
+    const detail = repo.updateApiStep(body.id, body);
+    if (!detail) {
+      res.status(404).json({ error: `API step not found: ${body.id}` });
+      return;
+    }
+    res.json(detail);
+  }));
+
   app.get('/api/tests/detail', route((req, res) => {
     const type = req.query.type;
     if (type !== 'api' && type !== 'log') {

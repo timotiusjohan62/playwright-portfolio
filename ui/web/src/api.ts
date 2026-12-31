@@ -9,6 +9,7 @@ import type {
   RunSummary,
   TestDetail,
   TestListResponse,
+  UpdateApiStepInput,
 } from './types';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -62,6 +63,17 @@ export function createLogScenario(input: CreateLogScenarioInput): Promise<LogSce
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'log', ...input }),
+  });
+}
+
+export function updateApiStep(
+  stepId: number,
+  input: UpdateApiStepInput,
+): Promise<ApiWorkflowDetail> {
+  return request<ApiWorkflowDetail>('/api/tests/step', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: stepId, ...input }),
   });
 }
 
