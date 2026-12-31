@@ -64,6 +64,7 @@ $env:TEST_ENV="staging"; npx playwright test
 - Payloads keep template variables such as `{{sequence}}`, so they are not required to be strict JSON before hydration. Extract key and expected schema must be valid JSON when filled.
 - When a new API step's payload contains a top-level `journalSequence` or `referenceNumber`, **Extract key** is auto-filled with `<code>{"journalSequence": "req.journalSequence"}</code>` style mappings (only the keys present) so later steps can reuse them as `{{journalSequence}}` / `{{referenceNumber}}`. You can still edit, extend, or replace the JSON; explicit rules are preserved.
 - Duplicate names are rejected, and new rows default to **disabled** for CLI runs while still being runnable from the UI. Names are trimmed before saving.
+- In an expanded API workflow, each step's **path** and **payload** are editable before running. Edits auto-save to `DATA` after a short debounce or when the field loses focus; the step shows **Unsaved**, **Saving…**, **Saved**, or the validation error, and the library refreshes so endpoint filters and summaries stay current. Editing is locked while a run is active.
 
 ```bash
 npm run ui        # build the UI and serve it on http://127.0.0.1:4310
@@ -72,7 +73,7 @@ npm run ui:test   # backend unit/integration tests
 npm run ui:build  # type-check and build the frontend
 ```
 
-Set `UI_PORT` to change the local port. The server binds to `127.0.0.1` (localhost only); it reads test data from SQLite and opens a separate writable connection only when **+ Add test** inserts new rows.
+Set `UI_PORT` to change the local port. The server binds to `127.0.0.1` (localhost only); it reads test data from SQLite and opens a separate writable connection only when **+ Add test** inserts new rows or an inline step edit is saved.
 
 Run mechanics:
 

@@ -410,3 +410,51 @@ test('rejects invalid or duplicate Log Search scenarios', (t) => {
 
   assert.deepEqual(repo.listItems().counts, before);
 });
+
+test('updates an API step path or payload and persists the change', (t) => {
+  const { dir, dbPath } = createFixture();
+  const repo = createRepository(dbPath);
+  t.after(() => {
+    repo.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const before = repo.getItemDetail('api', 'Alpha Workflow');
+  const first = before.steps[0];
+
+  const updated = repo.updateApiStep(first.ID, {
+    path: '  /alpha/{{id}}  ',
+    payload: '{"amount": {{amount}}, "ref": "{{ref}}"}',
+  });
+  assert.equal(updated.type, 'api');
+  assert.equal(updated.name, 'Alpha Workflow');
+  const firstUpdated = updated.steps.find((step) => step.ID === first.ID);
+  assert.equal(firstUpdated.PATH, '/alpha/{{id}}');
+  assert.equal(firstUpdated.PAYLOAD, '{"amount": {{amount}}, "ref": "{{ref}}"}');
+  assert.equal(updated.steps.find((step) => step.ID === before.steps[1].ID).PATH, '/b');
+
+  const listItem = repo.listItems().items.find((item) => item.type === 'api' && item.id === 'Alpha Workflow');
+  assert.ok(listItem.endpoints.includes('/alpha/{{id}}'));
+  assert.match(listItem.searchText, /\/alpha\/\{\{id\}\}/);
+
+  const payloadOnly = repo.updateApiStep(first.ID, { payload: '{"ok": true}' });
+  assert.equal(payloadOnly.steps[0].PATH, '/alpha/{{id}}');
+  assert.equal(payloadOnly.steps[0].PAYLOAD, '{"ok": true}');
+
+  const pathOnly = repo.updateApiStep(first.ID, { path: '/alpha/next' });
+  assert.equal(pathOnly.steps[0].PATH, '/alpha/next');
+  assert.equal(pathOnly.steps[0].PAYLOAD, '{"ok": true}');
+
+  const cleared = repo.updateApiStep(first.ID, { payload: '   ' });
+  assert.equal(cleared.steps[0].PAYLOAD, null);
+
+  assert.throws(() => repo.updateApiStep(first.ID, { path: '   ' }), /Path is required/);
+  assert.throws(() => repo.updateApiStep(first.ID, {}), /Provide a path or payload/);
+  assert.throws(() => repo.updateApiStep(first.ID, { payload: 42 }), /Payload must be text/);
+  assert.throws(() => repo.updateApiStep(0, { path: '/x' }), /positive integer/);
+  assert.equal(repo.updateApiStep(999999, { path: '/missing' }), null);
+
+  const afterRejected = repo.getItemDetail('api', 'Alpha Workflow');
+  assert.equal(afterRejected.steps[0].PATH, '/alpha/next');
+  assert.equal(afterRejected.steps[0].PAYLOAD, null);
+});

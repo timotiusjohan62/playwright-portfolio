@@ -462,6 +462,36 @@ function createRepository(dbPath = resolveDbPath()) {
     return getItemDetail('log', row.ID);
   }
 
+  function updateApiStep(stepId, input) {
+    const id = Number(stepId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new ValidationError('Step id must be a positive integer.');
+    }
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new ValidationError('Step update details must be an object.');
+    }
+
+    const existing = writeDb.prepare('SELECT ID, TEST_CASE_NAME FROM DATA WHERE ID = ?').get(id);
+    if (!existing) return null;
+
+    const updates = [];
+    const values = [];
+    if (Object.prototype.hasOwnProperty.call(input, 'path')) {
+      updates.push('PATH = ?');
+      values.push(requiredString(input.path, 'Path'));
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'payload')) {
+      updates.push('PAYLOAD = ?');
+      values.push(optionalText(input.payload, 'Payload'));
+    }
+    if (updates.length === 0) {
+      throw new ValidationError('Provide a path or payload to update.');
+    }
+
+    writeDb.prepare(`UPDATE DATA SET ${updates.join(', ')} WHERE ID = ?`).run(...values, id);
+    return getItemDetail('api', existing.TEST_CASE_NAME);
+  }
+
   return {
     dbPath,
     listItems,
@@ -469,6 +499,7 @@ function createRepository(dbPath = resolveDbPath()) {
     validateSelection,
     createApiWorkflow,
     createLogScenario,
+    updateApiStep,
     close: () => {
       db.close();
       writeDb.close();

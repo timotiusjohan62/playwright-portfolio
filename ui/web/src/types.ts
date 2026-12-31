@@ -2,6 +2,8 @@ export type EnabledState = 'enabled' | 'partial' | 'disabled';
 
 export type RunEnvironment = 'sit' | 'uat';
 
+export type StepSaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+
 export interface ApiWorkflowItem {
   type: 'api';
   id: string;
@@ -164,6 +166,11 @@ export interface CreateApiWorkflowInput {
   name: string;
   enabled: boolean;
   steps: ApiStepInput[];
+}
+
+export interface UpdateApiStepInput {
+  path?: string;
+  payload?: string | null;
 }
 
 export interface CreateLogScenarioInput {
