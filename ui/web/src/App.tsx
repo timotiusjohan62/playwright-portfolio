@@ -10,6 +10,7 @@ import {
   Activity,
   AlertTriangle,
   Braces,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -694,6 +695,7 @@ export default function App() {
                     </option>
                   ))}
                 </select>
+                <ChevronDown size={13} className="env-picker-chevron" aria-hidden="true" />
               </label>
               <button
                 type="button"
@@ -934,19 +936,22 @@ export default function App() {
                 <span className="toolbar-divider" aria-hidden="true" />
 
                 <label className="endpoint-filter">
-                  <span>Endpoint</span>
-                  <select
-                    aria-label="Filter by endpoint"
-                    value={endpointFilter}
-                    onChange={(event) => setEndpointFilter(event.target.value)}
-                  >
-                    <option value="all">All endpoints</option>
-                    {endpointOptions.map((endpoint) => (
-                      <option key={endpoint} value={endpoint}>
-                        {endpoint}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="endpoint-filter-label">Endpoint</span>
+                  <span className="select-wrap endpoint-filter-select">
+                    <select
+                      aria-label="Filter by endpoint"
+                      value={endpointFilter}
+                      onChange={(event) => setEndpointFilter(event.target.value)}
+                    >
+                      <option value="all">All endpoints</option>
+                      {endpointOptions.map((endpoint) => (
+                        <option key={endpoint} value={endpoint}>
+                          {endpoint}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </span>
                 </label>
               </div>
             </div>
