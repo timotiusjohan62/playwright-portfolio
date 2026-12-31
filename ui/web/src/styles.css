@@ -58,6 +58,56 @@
   line-height: 1.5;
 }
 
+:root,
+:root[data-env="sit"] {
+  --env-glow: rgba(57, 105, 255, 0.42);
+  --env-brand-start: #3c6dff;
+  --env-brand-end: #1f47e8;
+  --env-brand-shadow: rgba(50, 95, 255, 0.8);
+  --env-line: #5c82ff;
+  --env-highlight-color: #86a8ff;
+  --env-highlight-start: #b2c8ff;
+  --env-highlight-end: #5f87ff;
+  --env-wave-start: rgba(65, 111, 255, 0.35);
+  --env-wave-end: #7ca1ff;
+  --env-picker-border: rgba(91, 213, 154, 0.55);
+  --env-picker-bg: rgba(74, 222, 154, 0.14);
+  --env-picker-text: #8ff0c0;
+  --env-picker-focus: rgba(74, 222, 154, 0.22);
+  --env-tag-border: rgba(91, 213, 154, 0.45);
+  --env-tag-bg: rgba(74, 222, 154, 0.14);
+  --env-tag-text: #8ff0c0;
+  --env-tag-dot: #4ade9a;
+  --env-tag-dot-glow: rgba(74, 222, 154, 0.3);
+}
+
+:root[data-env="uat"] {
+  --accent: #b45c00;
+  --accent-hover: #964c00;
+  --accent-contrast: #ffffff;
+  --accent-soft: #fff1d6;
+  --accent-line: #f0d29b;
+  --env-glow: rgba(255, 145, 48, 0.48);
+  --env-brand-start: #ffb347;
+  --env-brand-end: #e67812;
+  --env-brand-shadow: rgba(255, 145, 48, 0.75);
+  --env-line: #ffb454;
+  --env-highlight-color: #ffc46b;
+  --env-highlight-start: #ffe1b3;
+  --env-highlight-end: #ff9c38;
+  --env-wave-start: rgba(255, 164, 62, 0.38);
+  --env-wave-end: #ffc36b;
+  --env-picker-border: rgba(255, 179, 71, 0.72);
+  --env-picker-bg: rgba(255, 166, 61, 0.22);
+  --env-picker-text: #ffd596;
+  --env-picker-focus: rgba(255, 179, 71, 0.28);
+  --env-tag-border: rgba(255, 179, 71, 0.6);
+  --env-tag-bg: rgba(255, 166, 61, 0.18);
+  --env-tag-text: #ffd596;
+  --env-tag-dot: #ffb347;
+  --env-tag-dot-glow: rgba(255, 179, 71, 0.35);
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b1118;
@@ -100,6 +150,14 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
   --shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.72), 0 2px 8px rgba(0, 0, 0, 0.25);
   --shadow-lg: 0 30px 80px -28px rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-env="uat"][data-theme="dark"] {
+  --accent: #f0b955;
+  --accent-hover: #ffd07a;
+  --accent-contrast: #201400;
+  --accent-soft: rgba(240, 185, 85, 0.14);
+  --accent-line: rgba(240, 185, 85, 0.36);
 }
 
 *,
@@ -216,8 +274,9 @@ code {
   right: -120px;
   width: 680px;
   height: 680px;
-  background: radial-gradient(circle, rgba(57, 105, 255, 0.42), rgba(57, 105, 255, 0) 66%);
+  background: radial-gradient(circle, var(--env-glow), transparent 66%);
   pointer-events: none;
+  transition: background 0.25s ease;
 }
 
 .hero-inner {
@@ -253,9 +312,10 @@ code {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: linear-gradient(145deg, #3c6dff, #1f47e8);
+  background: linear-gradient(145deg, var(--env-brand-start), var(--env-brand-end));
   color: #ffffff;
-  box-shadow: 0 8px 22px -8px rgba(50, 95, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 22px -8px var(--env-brand-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .brand-copy {
@@ -351,29 +411,31 @@ code {
   gap: 6px;
   height: 32px;
   padding: 0 7px 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid var(--env-picker-border);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.055);
-  color: #c8d5e6;
+  background: var(--env-picker-bg);
+  color: var(--env-picker-text);
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.04em;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .env-picker svg {
-  color: #9bb6ff;
+  color: var(--env-picker-text);
 }
 
 .env-picker:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--env-picker-bg);
+  border-color: var(--env-picker-text);
+  box-shadow: 0 0 0 3px var(--env-picker-focus);
 }
 
 .env-picker:focus-within {
-  border-color: #9bb6ff;
-  box-shadow: 0 0 0 3px rgba(155, 182, 255, 0.18);
+  border-color: var(--env-picker-text);
+  box-shadow: 0 0 0 3px var(--env-picker-focus);
 }
 
 .env-picker.is-disabled {
@@ -424,6 +486,7 @@ code {
 .hero-eyebrow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 9px;
   margin: 0 0 14px;
   color: #91a9cb;
@@ -437,7 +500,33 @@ code {
   width: 22px;
   height: 2px;
   border-radius: 999px;
-  background: #5c82ff;
+  background: var(--env-line);
+  transition: background 0.25s ease;
+}
+
+.hero-env-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--env-tag-border);
+  border-radius: 999px;
+  background: var(--env-tag-bg);
+  color: var(--env-tag-text);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.hero-env-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--env-tag-dot);
+  box-shadow: 0 0 0 3px var(--env-tag-dot-glow);
 }
 
 .hero h1 {
@@ -452,11 +541,12 @@ code {
 }
 
 .hero-highlight {
-  color: #86a8ff;
-  background: linear-gradient(100deg, #b2c8ff, #5f87ff);
+  color: var(--env-highlight-color);
+  background: linear-gradient(100deg, var(--env-highlight-start), var(--env-highlight-end));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  transition: background 0.25s ease;
 }
 
 .hero-subtitle {
@@ -513,11 +603,13 @@ code {
 
 .scope-badge {
   padding: 2px 6px;
-  border: 1px solid rgba(91, 213, 154, 0.35);
+  border: 1px solid var(--env-tag-border);
   border-radius: 5px;
-  color: #63dda6;
+  background: var(--env-tag-bg);
+  color: var(--env-tag-text);
   font-size: 8.5px;
   letter-spacing: 0.12em;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
 .scope-wave {
@@ -533,7 +625,7 @@ code {
   flex: 1;
   min-width: 2px;
   border-radius: 99px;
-  background: linear-gradient(to top, rgba(65, 111, 255, 0.35), #7ca1ff);
+  background: linear-gradient(to top, var(--env-wave-start), var(--env-wave-end));
   opacity: 0.88;
   transform-origin: center;
   animation: signal 2.8s ease-in-out infinite alternate;
@@ -581,8 +673,9 @@ code {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #5f87ff;
-  box-shadow: 0 0 0 3px rgba(95, 135, 255, 0.18);
+  background: var(--env-line);
+  box-shadow: 0 0 0 3px var(--env-picker-focus);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
 }
 
 /* --------------------------------------------------------------------------
