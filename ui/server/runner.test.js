@@ -159,3 +159,42 @@ test('a spawn failure becomes an error state instead of throwing', (t) => {
   assert.match(run.error, /spawn exploded/);
   assert.equal(manager.activeRun, null);
 });
+
+test('passes the selected SIT/UAT environment to Playwright and rejects unknown envs', (t) => {
+  const calls = [];
+  const children = [];
+  const { runsDir, manager } = setup(t, (command, args, options) => {
+    calls.push({ command, args, options });
+    const child = new FakeChild();
+    children.push(child);
+    return child;
+  });
+
+  const uatRun = manager.start([{ type: 'api', id: 'Alpha Workflow' }], 'UAT');
+  assert.equal(uatRun.environment, 'uat');
+  assert.equal(calls[0].options.env.NODE_ENV, 'uat');
+  assert.equal(calls[0].options.env.TEST_ENV, 'uat');
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(runsDir, uatRun.id, 'manifest.json'), 'utf8'),
+  );
+  assert.equal(manifest.environment, 'uat');
+  assert.equal(manager.listRuns()[0].environment, 'uat');
+
+  fs.writeFileSync(
+    path.join(runsDir, uatRun.id, 'report.json'),
+    JSON.stringify(report([{ index: 0, status: 'passed' }])),
+  );
+  children[0].emit('close', 0, null);
+
+  const defaultRun = manager.start([{ type: 'api', id: 'Alpha Workflow' }]);
+  assert.equal(defaultRun.environment, 'sit');
+  assert.equal(calls[1].options.env.NODE_ENV, 'sit');
+  assert.equal(calls[1].options.env.TEST_ENV, 'sit');
+  children[1].emit('close', null, 'SIGKILL');
+
+  assert.throws(
+    () => manager.start([{ type: 'api', id: 'Alpha Workflow' }], 'prod'),
+    /Environment must be one of: sit, uat/,
+  );
+  assert.equal(calls.length, 2);
+});

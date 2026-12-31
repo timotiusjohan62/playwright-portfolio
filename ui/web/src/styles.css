@@ -345,6 +345,70 @@ code {
   outline-color: #9bb6ff;
 }
 
+.env-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 7px 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #c8d5e6;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.env-picker svg {
+  color: #9bb6ff;
+}
+
+.env-picker:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.env-picker:focus-within {
+  border-color: #9bb6ff;
+  box-shadow: 0 0 0 3px rgba(155, 182, 255, 0.18);
+}
+
+.env-picker.is-disabled {
+  opacity: 0.6;
+}
+
+.env-picker-label {
+  color: #93a5bd;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.env-picker select {
+  height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  outline: none;
+}
+
+.env-picker select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.env-picker select:disabled {
+  cursor: not-allowed;
+}
+
 .hero-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -2274,6 +2338,34 @@ code {
   gap: 8px;
 }
 
+.run-id-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.run-env {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.run-env-uat {
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
 .run-id {
   min-width: 0;
   padding: 3px 7px;
@@ -3865,6 +3957,16 @@ code {
     height: 30px;
     padding: 0 9px;
     font-size: 11.5px;
+  }
+
+  .env-picker {
+    height: 30px;
+    padding: 0 6px 0 8px;
+  }
+
+  .env-picker select {
+    height: 22px;
+    font-size: 10.5px;
   }
 
   .content {

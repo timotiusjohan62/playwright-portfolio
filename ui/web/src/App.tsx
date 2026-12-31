@@ -23,6 +23,7 @@ import {
   RotateCcw,
   ScrollText,
   Search,
+  Server,
   SlidersHorizontal,
   Sun,
   Workflow,
@@ -43,6 +44,7 @@ import {
 } from './api';
 import type {
   EnabledState,
+  RunEnvironment,
   RunResult,
   RunSelectionInput,
   RunSnapshot,
@@ -58,6 +60,8 @@ const ACTIVE_STATUSES = new Set<RunStatus>(['running', 'cancelling']);
 const TYPE_FILTERS = ['all', 'api', 'log'] as const;
 const ENABLED_FILTERS = ['all', 'enabled', 'disabled'] as const;
 const THEME_KEY = 'signal-desk-theme';
+const ENV_KEY = 'signal-desk-env';
+const ENVIRONMENTS: readonly RunEnvironment[] = ['sit', 'uat'];
 const SIGNAL_BARS = [
   34, 52, 40, 68, 46, 78, 58, 90, 66, 42, 72, 50, 84, 62, 38, 56, 76, 48, 66, 92, 54, 70, 44,
   60, 36, 50, 64, 40,
@@ -83,6 +87,16 @@ function getInitialTheme(): Theme {
     // Ignore unavailable storage and fall back to the OS preference.
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getInitialEnvironment(): RunEnvironment {
+  try {
+    const stored = window.localStorage.getItem(ENV_KEY);
+    if (stored === 'sit' || stored === 'uat') return stored;
+  } catch {
+    // Ignore unavailable storage and fall back to SIT.
+  }
+  return 'sit';
 }
 
 function summarizeItem(item: TestItem): string {
@@ -190,6 +204,7 @@ function RowFragment({ children }: { children: ReactNode }) {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [environment, setEnvironment] = useState<RunEnvironment>(getInitialEnvironment);
   const [list, setList] = useState<TestListResponse | null>(null);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -226,6 +241,14 @@ export default function App() {
       // Theme still applies for this session when storage is unavailable.
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ENV_KEY, environment);
+    } catch {
+      // The selected environment still applies for this session.
+    }
+  }, [environment]);
 
   const loadTests = useCallback(async (showSpinner = true) => {
     if (showSpinner) setListLoading(true);
@@ -593,7 +616,7 @@ export default function App() {
     setStarting(true);
     setActionError(null);
     try {
-      const snapshot = await createRun(selection);
+      const snapshot = await createRun(selection, environment);
       setRun(snapshot);
       setConsoleCollapsed(false);
     } catch (error) {
@@ -650,6 +673,25 @@ export default function App() {
                 <span className="live-dot" aria-hidden="true" />
                 Local workspace
               </span>
+              <label
+                className={`env-picker${runIsActive || starting ? ' is-disabled' : ''}`}
+                title="Environment loaded from .env.sit or .env.uat for the next run"
+              >
+                <Server size={14} aria-hidden="true" />
+                <span className="env-picker-label">ENV</span>
+                <select
+                  aria-label="Run environment"
+                  value={environment}
+                  onChange={(event) => setEnvironment(event.target.value as RunEnvironment)}
+                  disabled={runIsActive || starting}
+                >
+                  {ENVIRONMENTS.map((value) => (
+                    <option key={value} value={value}>
+                      {value.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
                 type="button"
                 className="hero-button"
